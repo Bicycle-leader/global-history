@@ -1,0 +1,48 @@
+.exam-page{padding-top:35px}
+.exam-heading{display:flex;justify-content:space-between;align-items:center;gap:18px;padding-bottom:18px}
+.exam-heading .intro{max-width:58ch}
+.exam-emblem{display:grid;place-items:center;width:58px;height:58px;color:#9c5439;background:#f3e7d6;border:1px solid #e4d3bc;border-radius:12px;font-size:1.6rem;flex-shrink:0}
+.exam-filters{display:grid;grid-template-columns:auto minmax(250px,1fr);gap:10px 20px;align-items:center;background:#f5f2e8;border:1px solid #ded9cd;padding:12px 16px;border-radius:10px;margin-bottom:20px}
+.exam-tabs,.exam-groups,.exam-pickers{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.exam-tabs button,.exam-groups button{border:1px solid #d9d4c7;padding:6px 11px;border-radius:6px;background:var(--white);font-size:.88rem;font-weight:650;white-space:nowrap}
+.exam-tabs button[aria-pressed=true]{background:#a54e34;border-color:#a54e34;color:white}
+.exam-groups{grid-column:1/-1;border-top:1px solid #e3ded1;padding-top:10px}
+.exam-groups button{border-radius:20px;font-weight:500}
+.exam-groups button[aria-pressed=true]{background:#efe3d0;border-color:#b58b70;color:#75412b;font-weight:700}
+.exam-pickers{justify-content:flex-end;flex-wrap:nowrap}
+.exam-search{position:relative;display:flex;align-items:center;width:min(100%,355px);min-width:0}
+.exam-search .ico{position:absolute;left:11px;color:#77786e;pointer-events:none}
+.exam-search input{width:100%;min-width:0;background:#fffefa;border:1px solid #d9d4c7;border-radius:6px;padding:7px 9px 7px 34px;font-size:.87rem}
+.exam-pickers select{max-width:50%;padding-block:6px}
+.exam-results-head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin:13px 0}
+.exam-results-head h2{font-family:var(--serif);font-size:1.43rem;letter-spacing:-.045em}
+.exam-results-head p{font-size:.86rem;color:var(--muted);margin-top:3px}
+.exam-result-count{flex-shrink:0;color:#864a32;background:#f2e6d8;border:1px solid #e6d4c5;padding:3px 10px;border-radius:5px;font-size:.82rem}
+.exam-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;align-items:stretch}
+.exam-card{background:var(--white);border:1px solid var(--line);border-radius:9px;padding:16px 16px 14px;display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.exam-card h3{font:700 1.16rem/1.4 var(--serif);letter-spacing:-.035em;margin:8px 0 4px}
+.exam-card-meta{display:flex;align-items:center;justify-content:space-between;gap:7px;width:100%;color:var(--muted);font-size:.75rem}
+.exam-card-meta span:first-child{color:#90492f;font-weight:700}
+.exam-session,.exam-note{font-size:.85rem;color:var(--muted)}
+.exam-note{margin-top:4px;line-height:1.61}
+.exam-topics{font-size:.83rem;margin-top:8px;color:#604531}
+.exam-topics summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.exam-topics ul{padding-left:18px;margin:4px 0 0}
+.exam-card-links{display:flex;gap:5px;flex-wrap:wrap;margin-top:auto;padding-top:13px;align-items:center}
+.exam-card-links .solid,.exam-card-links .outline,.exam-card-links .soft{padding:5px 9px;font-size:.81rem}
+.exam-practice{grid-template-columns:repeat(2,minmax(0,1fr))}
+.exam-question .exam-prompt{font-size:.96rem;line-height:1.68}
+.exam-question .answers{width:100%;margin:10px 0 0}
+.exam-question .answers button{font-size:.9rem;padding:7px 10px}
+.exam-question .answer-note{width:100%;margin-top:8px;font-size:.88rem}
+.exam-official{margin-top:24px;padding-top:13px;border-top:1px solid var(--line)}.exam-official .study-sources{gap:7px 15px;margin-top:7px}
+@media(max-width:1040px){.site-head .topbar{gap:clamp(11px,2vw,22px)}.site-head .primary{gap:clamp(8px,1.5vw,18px)}.site-head .head-actions{gap:7px}}
+@media(max-width:830px){.exam-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){
+  .exam-heading{padding-bottom:12px}.exam-emblem{width:44px;height:44px;font-size:1.24rem}
+  .exam-filters{grid-template-columns:1fr;padding:9px;gap:7px}.exam-groups{grid-column:auto}
+  .exam-pickers{justify-content:flex-start}.exam-pickers select{min-width:105px}.exam-search{width:100%}
+  .exam-tabs button,.exam-groups button{font-size:.79rem;padding:5px 8px}
+  .exam-grid,.exam-practice{grid-template-columns:1fr}.exam-page{padding-top:21px}
+  .exam-results-head p{font-size:.79rem}.exam-results-head h2{font-size:1.24rem}
+}
