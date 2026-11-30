@@ -166,7 +166,14 @@ function satelliteLink(place) {
   </div>`;
 }
 function showEntry(x){if(x.kind==="era"){goEra(x.era,"reading");return}lastDialog=x;
- if(x.kind==="event"){const v=x.item;modal(v.cat+" · "+eraBy(x.era).name,v.title,`<div class="reader-meta">${icon("clock")} ${esc(v.year)} &nbsp; ${icon("pin")} ${esc(v.place)}</div><p class="reader-text">${esc(v.body)}</p>${satelliteLink(v)}<div class="reader-source">${link(v.source,v.url)}</div><div class="dialog-actions">${markBtn(x.key)}<button class="outline" data-next-era="${x.era}">${icon("map")} 시대 지도</button></div>`);return}
+ if(x.kind==="event"){
+   const v=x.item;
+   modal(v.cat+" · "+eraBy(x.era).name,v.title,`<div class="reader-meta">${icon("clock")} ${esc(v.year)} &nbsp; ${icon("pin")} ${esc(v.place)}</div>
+     <p class="reader-text">${esc(v.body)}</p>
+     <div class="dialog-actions"><button type="button" class="solid" data-event-study="${dataAttr(x.key)}">세부내용 보기 ${icon("chevron")}</button>${markBtn(x.key)}</div>
+     ${satelliteLink(v)}<div class="reader-source">${link(v.source,v.url)}</div>`);
+   return
+ }
  const o=x.item;modal("유물 갤러리 · "+eraBy(x.era).name,o.title,`<div class="reader-meta">${esc(o.date)} · ${esc(o.place)} · ${esc(o.material)}</div>${artVisual(o,true)}<div class="small-meta" data-credit-for="${esc(o.id)}">${esc(o.credit||"")}</div><h3>이 작품이 전하는 역사</h3><p>${esc(o.story)}</p><h3>눈여겨볼 부분</h3><p>${esc(o.look)}</p><div class="reader-source">${link(o.source,o.url)}</div><div class="dialog-actions">${markBtn(x.key)}<button class="outline" data-next-era="${x.era}">같은 시대 지도</button></div>`)}
 function openSearch(){lastDialog=null;modal("시대지도","역사 자료 검색",`<input class="search-input" type="search" id="query" placeholder="시대, 장소, 사건, 유물 검색" aria-label="검색어"><div id="search-results"></div>`,{focus:"#query"});searchFor("")}
 function searchFor(raw){
@@ -210,6 +217,14 @@ document.addEventListener("input",ev=>{if(ev.target.id==="query")searchFor(ev.ta
 document.addEventListener("change",ev=>{const el=ev.target;if(el.id==="cat"){state.category=el.value;renderMap()}if(el.id==="timeline-era"){state.timelineEra=el.value;state.timelinePeriod="all";showView()}if(el.id==="timeline-period"){state.timelinePeriod=el.value;showView()}if(el.id==="gallery-era"){state.galleryEra=el.value;showView()}});
 document.addEventListener("click",ev=>{if(ev.target===dialog){const b=dialog.getBoundingClientRect();if(ev.clientX<b.left||ev.clientX>b.right||ev.clientY<b.top||ev.clientY>b.bottom)dialog.close();return}
  const b=ev.target.closest("button,a.brand");if(!b)return;const d=b.dataset;
+ if(d.eventStudy){
+   const entry=byKey.get(d.eventStudy);
+   if(entry?.kind==="event"){
+     dialog.close();
+     study.studyPlace(entry.item,entry.era);
+   }
+   return
+ }
  if(d.searchPeriod){const period=window.HISTORY_PERIODS.find(x=>x.id===d.searchPeriod);routeStudy({view:"explore",era:period.era,country:"WORLD",period:period.id,section:"events",open:true});return}
  if(d.lesson){changeRoute(d.lesson,Number(d.lessonEra));return}
  if(b.matches("a.brand")){ev.preventDefault();changeRoute("home");return}

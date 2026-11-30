@@ -155,13 +155,17 @@ window.HistoryStudy = function createStudy(ctx) {
       <div class="study-section">${bodies[model.section]()}</div>${sourceLinks(c)}
       ${isMap?`<p class="small-meta boundary-note">현재 국경은 위치를 찾기 위한 기준입니다. 당시 왕국과 제국의 범위는 해설과 사료에서 확인하세요.</p>`:""}</div>`;
   }
-  function studyPlace(event){
+  function studyPlace(event,era=model.era){
     const candidates=[event.country,...(related[event.title]||[]),map?.countryAt(event.lon,event.lat)];
-    const country=candidates.find(code=>names.has(code));
-    if(country){selectCountry(country,false);return}
-    model.open=true;
-    model.section="events";
-    showDrawer();
+    const country=candidates.find(code=>names.has(code))||"WORLD";
+    if(model.view==="explore" && model.era===era && events().some(entry=>entry.item===event)){
+      selectCountry(country,false,true);
+    }else{
+      const year=dates[event.title];
+      const period=event.period||periods.find(p=>p.era===era && p.from<=year && year<=p.to)?.id||"all";
+      go({view:"explore",era,country,period,section:"events",open:true,worldContext:false});
+    }
+    main.querySelector('#study-drawer [data-study-tab="events"]')?.focus({preventScroll:true});
   }
   function mountMap(){
     const host=main.querySelector("#country-map");
@@ -205,9 +209,9 @@ window.HistoryStudy = function createStudy(ctx) {
     button.innerHTML=icon("book")+" "+(model.open?"학습 창 닫기":"시대 자료 열기");
     if(model.open){render();drawer.scrollTop=0}
   }
-  function selectCountry(code,center=true){
+  function selectCountry(code,center=true,open=code!=="WORLD"){
     if(!names.has(code)&&code!=="WORLD")return;
-    Object.assign(model,{country:code,open:code!=="WORLD",section:"events",worldContext:false});index=0;answer=null;quizType="all";
+    Object.assign(model,{country:code,open,section:"events",worldContext:false});index=0;answer=null;quizType="all";
     go({reuse:true});
     main.querySelector(".country-select").value=code;
     main.querySelectorAll("[data-country-go]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.countryGo===code)));
@@ -296,6 +300,6 @@ window.HistoryStudy = function createStudy(ctx) {
     offlineController?.destroy();
     offlineController=null;
   }
-  return {home,explore,curriculum,mount,unmount,setModel:next=>Object.assign(model,next),hasCountry:code=>names.has(code)};
+  return {home,explore,curriculum,mount,unmount,studyPlace,setModel:next=>Object.assign(model,next),hasCountry:code=>names.has(code)};
 };
 })();
