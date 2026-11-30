@@ -5,6 +5,7 @@ window.HistoryStudy = function createStudy(ctx) {
   const periods=window.HISTORY_PERIODS;
   const world=window.WORLD_SCHOOL||{},korea=window.KOREA_SCHOOL||{},countries=window.COUNTRY_HISTORY||{};
   const map=window.CountryMap;
+  const onlineMap=window.OnlineHistoryMap;
   const nations=(map?.countries||[]).filter(c=>c.code!=="ATA").sort((a,b)=>a.name.localeCompare(b.name,"ko"));
   const names=new Map(nations.map(c=>[c.code,c.name]));
   const countryName=c=>c==="WORLD"?"세계 전체":names.get(c)||c;
@@ -13,8 +14,10 @@ window.HistoryStudy = function createStudy(ctx) {
   const artwork={...(window.STUDY_ART_EXISTING||{}),...(window.STUDY_ART_LINKS||{}),...(window.STUDY_ART_BACKUP||{}),...(window.STUDY_ART_COUNTRIES||{}),...(window.STUDY_ART_MAIN||{})};
   const labels={world:"중·고등 세계사",korea:"한능검·수능 한국사"};
   const tabs={events:"주요 사건",themes:"사회·경제·문화·예술",works:"유물·작품",quiz:"문제 풀이"};
+  const basemapNames={osm:"OpenStreetMap",satellite:"항공·위성사진"};
   const model={view:"home",era:2,country:"WORLD",period:"all",section:"events",open:false,worldContext:false};
   let controller,answer=null,index=0,quizType="all";
+  let offlineController,previousView,basemap="osm";
   const current=()=>periods.find(p=>p.id===model.period);
   const currentEra=()=>eras.find(e=>e.id===model.era);
   const koreanCountry=()=>model.country==="KOR" || model.country==="PRK" && model.era<10;
@@ -56,11 +59,14 @@ window.HistoryStudy = function createStudy(ctx) {
     return `<section class="explorer" aria-label="세계지도 탐험">
       <div class="explore-toolbar"><div class="map-title"><h1>지도 탐험</h1><span>${periods.length}개 세부 시기</span></div>
       <div class="map-inputs">${pickTime()}<label><span>나라·지역</span><select class="selection country-select" data-study-select="country">
-      <option value="WORLD">세계 전체</option>${nations.map(c=>`<option value="${c.code}" ${c.code===model.country?"selected":""}>${esc(c.name)}</option>`).join("")}</select></label></div>
+      <option value="WORLD">세계 전체</option>${nations.map(c=>`<option value="${c.code}" ${c.code===model.country?"selected":""}>${esc(c.name)}</option>`).join("")}</select></label>
+      <label class="basemap-select"><span>바탕지도</span><select class="selection" data-study-select="basemap" ${onlineMap?"":"disabled"}>
+      ${Object.entries(basemapNames).map(([id,label])=>`<option value="${id}" ${id===basemap?"selected":""}>${label}</option>`).join("")}</select></label></div>
       <button class="outline map-full" data-study-action="full" aria-pressed="false">${icon("map")} <span>전체 화면</span></button></div>
-      <div class="map-window"><div id="country-map" role="region" aria-label="나라를 선택하는 세계지도"></div>
+      <p class="basemap-notice" role="status" hidden></p>
+      <div class="map-window"><div id="country-map" role="region" aria-label="나라를 선택하는 세계지도" data-basemap="${basemap}"><div class="offline-map-host"></div></div>
       <div class="map-quick" aria-label="자주 찾는 나라">${quick.filter(c=>names.has(c)).map(c=>`<button data-country-go="${c}" aria-pressed="${c===model.country}">${esc(countryName(c))}</button>`).join("")}</div>
-      <div class="map-legend"><span><i></i> 사건 위치</span><span>현재 국경 기준</span>${link("Natural Earth","https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/")}</div>
+      <div class="map-legend"><span><i></i> 사건 위치</span><span data-map-borders>현재 국경 기준</span></div>
       <button class="solid map-show-study" data-study-action="toggle" aria-expanded="${model.open}">${icon("book")} ${model.open?"학습 창 닫기":"시대 자료 열기"}</button>
       <aside id="study-drawer" class="study-drawer" aria-label="나라와 시대 학습 자료" ${model.open?"":"hidden"}></aside></div></section>`;
   }
@@ -149,12 +155,48 @@ window.HistoryStudy = function createStudy(ctx) {
       <div class="study-section">${bodies[model.section]()}</div>${sourceLinks(c)}
       ${isMap?`<p class="small-meta boundary-note">현재 국경은 위치를 찾기 위한 기준입니다. 당시 왕국과 제국의 범위는 해설과 사료에서 확인하세요.</p>`:""}</div>`;
   }
+  function studyPlace(event){
+    const candidates=[event.country,...(related[event.title]||[]),map?.countryAt(event.lon,event.lat)];
+    const country=candidates.find(code=>names.has(code));
+    if(country){selectCountry(country,false);return}
+    model.open=true;
+    model.section="events";
+    showDrawer();
+  }
+  function mountMap(){
+    const host=main.querySelector("#country-map");
+    const fallback=host.querySelector(".offline-map-host");
+    const notice=main.querySelector(".basemap-notice");
+    const borders=main.querySelector("[data-map-borders]");
+    const entries=events();
+    const options={country:model.country,era:model.era,events:entries.map(x=>x.item),
+      onSelect:country=>selectCountry(country,false),
+      onEvent:event=>{
+        const entry=entries.find(x=>x.item===event||x.item.title===event?.title);
+        if(entry)openEntry(entry);
+      }
+    };
+    function onStatus(status){
+      if(!host.isConnected)return;
+      const ready=status==="ready";
+      const name=basemapNames[basemap];
+      fallback.hidden=ready;
+      borders.hidden=ready&&basemap==="satellite";
+      host.setAttribute("aria-label",(ready?name:"역사 지도")+" · 나라와 사건 위치");
+      let message="";
+      if(status==="loading")message=`${name}을 불러오는 중입니다.`;
+      if(status==="unavailable")message=`${name}을 불러오지 못해 역사 지도를 표시합니다.`;
+      notice.textContent=message;
+      notice.hidden=ready;
+    }
+    offlineController=map?.mount(fallback,options);
+    const view=previousView?.country===model.country?previousView.view:undefined;
+    onStatus(onlineMap?"loading":"unavailable");
+    controller=onlineMap?.mount(host,{...options,provider:basemap,view,onStudy:studyPlace,onStatus});
+  }
   function mount(){
     index=0;answer=null;quizType="all";
-    if(model.view==="explore"&&map)controller=map.mount(main.querySelector("#country-map"),{
-      country:model.country,era:model.era,onSelect:c=>selectCountry(c,false),events:events().map(x=>x.item),
-      onEvent:event=>{const x=getEvents(model.era).find(x=>x.item===event||x.item.title===event?.title);if(x)openEntry(x)}
-    });
+    if(model.view==="explore")mountMap();
     render();
   }
   function showDrawer(){
@@ -169,7 +211,9 @@ window.HistoryStudy = function createStudy(ctx) {
     go({reuse:true});
     main.querySelector(".country-select").value=code;
     main.querySelectorAll("[data-country-go]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.countryGo===code)));
-    controller?.select(code==="WORLD"?"":code,center);
+    const mapCountry=code==="WORLD"?"":code;
+    controller?.select(mapCountry,center);
+    offlineController?.select(mapCountry,center);
     showDrawer();
   }
   function availablePeriods(){
@@ -233,11 +277,25 @@ window.HistoryStudy = function createStudy(ctx) {
   main.addEventListener("change",event=>{
     const field=event.target.dataset.studySelect,value=event.target.value;
     if(field==="country"){selectCountry(value);return}
+    if(field==="basemap"&&Object.hasOwn(basemapNames,value)){
+      basemap=value;
+      main.querySelector("#country-map").dataset.basemap=value;
+      controller?.setProvider(value);
+      return;
+    }
     if(field==="quiz-type"){quizType=value;index=0;answer=null;render();main.querySelector('[data-study-select="quiz-type"]')?.focus();return}
     if(field==="era")go({era:Number(value),period:"all",section:"events",worldContext:false});
     if(field==="period")go({period:value,section:"events",open:model.view==="explore"||model.open});
   });
-  return {home,explore,curriculum,mount,setModel:next=>Object.assign(model,next),
-    hasCountry:code=>names.has(code),unmount:()=>{controller?.destroy();controller=null}};
+  function unmount(){
+    if(controller){
+      previousView={country:model.country,view:controller.getView()};
+      controller.destroy();
+      controller=null;
+    }
+    offlineController?.destroy();
+    offlineController=null;
+  }
+  return {home,explore,curriculum,mount,unmount,setModel:next=>Object.assign(model,next),hasCountry:code=>names.has(code)};
 };
 })();
