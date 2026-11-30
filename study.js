@@ -64,10 +64,11 @@ window.HistoryStudy = function createStudy(ctx) {
       ${Object.entries(basemapNames).map(([id,label])=>`<option value="${id}" ${id===basemap?"selected":""}>${label}</option>`).join("")}</select></label></div>
       <button class="outline map-full" data-study-action="full" aria-pressed="false">${icon("map")} <span>전체 화면</span></button></div>
       <p class="basemap-notice" role="status" hidden></p>
-      <div class="map-window"><div id="country-map" role="region" aria-label="나라를 선택하는 세계지도" data-basemap="${basemap}"><div class="offline-map-host"></div></div>
-      <div class="map-quick" aria-label="자주 찾는 나라">${quick.filter(c=>names.has(c)).map(c=>`<button data-country-go="${c}" aria-pressed="${c===model.country}">${esc(countryName(c))}</button>`).join("")}</div>
-      <div class="map-legend"><span><i></i> 사건 위치</span><span data-map-borders>현재 국경 기준</span></div>
-      <button class="solid map-show-study" data-study-action="toggle" aria-expanded="${model.open}">${icon("book")} ${model.open?"학습 창 닫기":"시대 자료 열기"}</button>
+      <div class="map-window"><div class="map-surface">
+      <div class="map-quick" role="group" aria-label="자주 찾는 나라">${quick.filter(c=>names.has(c)).map(c=>`<button data-country-go="${c}" aria-pressed="${c===model.country}">${esc(countryName(c))}</button>`).join("")}</div>
+      <div id="country-map" role="region" aria-label="나라를 선택하는 세계지도" data-basemap="${basemap}"><div class="offline-map-host"></div></div>
+      <div class="map-actions"><div class="map-legend"><span><i></i> 사건 위치</span><span data-map-borders>현재 국경 기준</span></div>
+      <button class="solid map-show-study" data-study-action="toggle" aria-controls="study-drawer" aria-expanded="${model.open}">${icon("book")} ${model.open?"학습 창 닫기":"시대 자료 열기"}</button></div></div>
       <aside id="study-drawer" class="study-drawer" aria-label="나라와 시대 학습 자료" ${model.open?"":"hidden"}></aside></div></section>`;
   }
   function curriculum(){
@@ -165,7 +166,7 @@ window.HistoryStudy = function createStudy(ctx) {
       const period=event.period||periods.find(p=>p.era===era && p.from<=year && year<=p.to)?.id||"all";
       go({view:"explore",era,country,period,section:"events",open:true,worldContext:false});
     }
-    main.querySelector('#study-drawer [data-study-tab="events"]')?.focus({preventScroll:true});
+    focusStudy();
   }
   function mountMap(){
     const host=main.querySelector("#country-map");
@@ -208,6 +209,11 @@ window.HistoryStudy = function createStudy(ctx) {
     drawer.hidden=!model.open;button.setAttribute("aria-expanded",model.open);
     button.innerHTML=icon("book")+" "+(model.open?"학습 창 닫기":"시대 자료 열기");
     if(model.open){render();drawer.scrollTop=0}
+  }
+  function focusStudy(){
+    const drawer=main.querySelector("#study-drawer");
+    drawer.querySelector('[data-study-tab="'+model.section+'"]')?.focus({preventScroll:true});
+    drawer.scrollIntoView({block:"nearest"});
   }
   function selectCountry(code,center=true,open=code!=="WORLD"){
     if(!names.has(code)&&code!=="WORLD")return;
@@ -268,7 +274,11 @@ window.HistoryStudy = function createStudy(ctx) {
       persist();render();main.querySelector(".answer-note")?.focus();return;
     }
     switch(d.studyAction){
-      case "toggle":model.open=!model.open;showDrawer();if(!model.open)main.querySelector(".map-show-study").focus();break;
+      case "toggle":
+        model.open=!model.open;showDrawer();
+        if(model.open)focusStudy();
+        else main.querySelector(".map-show-study").focus();
+        break;
       case "world-same":model.worldContext=!model.worldContext;index=0;answer=null;quizType="all";render();break;
       case "country-periods":availablePeriods();break;
       case "subject-map":go({view:"explore",country:model.view==="korea"?"KOR":"WORLD",open:true,section:"events"});break;

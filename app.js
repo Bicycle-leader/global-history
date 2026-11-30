@@ -11,6 +11,8 @@ const eraItems=eras.map(item=>({kind:"era",key:`era:${item.id}`,era:item.id,item
 const artItems=objects.map(item=>({kind:"art",key:`art:${item.id}`,era:Number(item.era),item}));
 const items=[...eraItems,...eventItems,...artItems],byKey=new Map(items.map(x=>[x.key,x]));
 const iconPaths={
+  home:'<path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/>',
+  menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
   search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
   bookmark:'<path d="M6 4h12v17l-6-4-6 4z"/>',book:'<path d="M3 4c4-.4 6 0 9 2.5C15 4 17 3.6 21 4v15c-3.7-.4-6.4.3-9 2-2.6-1.7-5.3-2.4-9-2zM12 6.5V21"/>',
   layers:'<path d="m12 3 9.5 5L12 13 2.5 8zM3 12l9 4.7 9-4.7M3 16l9 4.7 9-4.7"/>',
@@ -98,7 +100,7 @@ function showView(){if(mapController?.destroy)mapController.destroy();mapControl
  study.setModel(state);
  document.body.classList.toggle("exploring",state.view==="explore");
  main.innerHTML=({home:study.home,atlas:atlasPage,explore:study.explore,world:study.curriculum,korea:study.curriculum,timeline:timelinePage,gallery:galleryPage,library:libraryPage,exams:exams.page}[state.view])();
- document.querySelectorAll(".site-head [data-view]").forEach(b=>b.setAttribute("aria-current",b.dataset.view===state.view?"page":"false"));
+ document.querySelectorAll(".site-head [data-view],.mobile-nav [data-view]").forEach(b=>b.setAttribute("aria-current",b.dataset.view===state.view?"page":"false"));
  document.title=viewLabels[state.view]+" | 시대지도";
  if(["explore","world","korea"].includes(state.view))study.mount();
  if(state.view==="exams")exams.mount();
@@ -145,6 +147,17 @@ function restoreRoute(){
 }
 function goEra(id,scrollPlace){const already=state.view==="atlas";changeRoute("atlas",Number(id),!already);if(scrollPlace==="reading")document.querySelector("#atlas-reading").scrollIntoView({block:"start"});else if(already&&scrollPlace==="era")document.querySelector(".era-band").scrollIntoView({block:"start"})}
 function modal(kicker,title,html,opts={}){reader.innerHTML=`<div class="dialog-inner"><div class="dialog-top"><div class="dialog-kicker">${esc(kicker)}</div><button class="close" aria-label="닫기" data-action="close">${icon("x")}</button></div><h2 id="reader-title">${esc(title)}</h2>${html}</div>`;if(!dialog.open)dialog.showModal();dialog.scrollTop=0;if(opts.focus)reader.querySelector(opts.focus)?.focus()}
+function openMobileMenu(){
+  lastDialog=null;
+  const destinations=[
+    ["explore","map","지도 탐험"],["timeline","clock","연표"],["world","globe","세계사"],["korea","book","한국사"],
+    ["atlas","layers","시대 비교"],["gallery","gallery","유물 갤러리"],["exams","quiz","기출문제"],["library","bookmark","나의 서재"]
+  ];
+  const links=destinations.map(([view,symbol,label])=>
+    `<button type="button" data-view="${view}" aria-current="${view===state.view?"page":"false"}">${icon(symbol)} ${label}</button>`
+  ).join("");
+  modal("시대지도","전체 메뉴",`<nav class="mobile-menu-grid" aria-label="전체 메뉴">${links}</nav>`);
+}
 function showStudyImage(work,image){
   lastDialog=null;
   const credit=esc(image.credit);
@@ -228,6 +241,7 @@ document.addEventListener("click",ev=>{if(ev.target===dialog){const b=dialog.get
  if(d.searchPeriod){const period=window.HISTORY_PERIODS.find(x=>x.id===d.searchPeriod);routeStudy({view:"explore",era:period.era,country:"WORLD",period:period.id,section:"events",open:true});return}
  if(d.lesson){changeRoute(d.lesson,Number(d.lessonEra));return}
  if(b.matches("a.brand")){ev.preventDefault();changeRoute("home");return}
+ if(d.action==="mobile-menu"){openMobileMenu();return}
  if(d.view){if(d.view==="gallery")state.galleryEra="all";if(d.view==="timeline"){state.timelineEra="all";state.timelinePeriod="all";state.scope="전체"}if(d.view==="exams")exams.setGroup(d.examGroup||"all");changeRoute(d.view);return}
  if(d.era!==undefined){goEra(Number(d.era));return}if(d.nextEra!==undefined){
    const entry=lastDialog?.item;

@@ -122,24 +122,27 @@
   margin-top: 6px;
 }
 .online-popup-actions button { min-height: 34px; padding: 4px 8px; font-size: .84rem; }
-.map-window:has(.online-history-ready) .map-quick { max-width: min(760px, calc(100% - 68px)); }
-.map-window:has(.study-drawer:not([hidden])):has(.online-history-ready) .map-quick { max-width: calc(100% - var(--drawer-w) - 68px); }
-.map-window:has(.online-history-ready) .map-legend,
-.map-window:has(.online-history-ready) .map-show-study { bottom: 34px; }
-.map-window:has([data-basemap="satellite"] .online-history-ready) .map-legend,
-.map-window:has([data-basemap="satellite"] .online-history-ready) .map-show-study { bottom: 52px; }
-@media (max-width: 720px) {
-  .map-window { --satellite-credit-offset: 64px; }
-  .map-window:has(.study-drawer:not([hidden])):has(.online-history-ready) .map-quick { max-width: calc(100% - 62px); }
-  .map-window:has(.online-history-ready) .map-quick { max-width: calc(100% - 62px); }
-  .map-window:has(.study-drawer:not([hidden])):has(.online-history-ready) .map-legend { bottom: calc(51% + 42px); }
-  .map-window:has(.online-history-ready) .map-legend,
-  .map-window:has(.online-history-ready) .map-show-study { bottom: 42px; }
-  .map-window:has(.online-history-ready) .map-show-study { right: 10px; }
-  .map-window:has([data-basemap="satellite"] .online-history-ready) .map-legend,
-  .map-window:has([data-basemap="satellite"] .online-history-ready) .map-show-study { bottom: var(--satellite-credit-offset); }
-  .map-window:has(.study-drawer:not([hidden])):has([data-basemap="satellite"] .online-history-ready) .map-legend { bottom: calc(51% + var(--satellite-credit-offset)); }
+.map-window:has(.online-history-ready) {
+  --map-online-clearance: 68px;
+  --map-overlay-bottom: 34px;
 }
-@media (max-width: 350px) {
-  .map-window { --satellite-credit-offset: 80px; }
+.map-window:has([data-basemap="satellite"] .online-history-ready) {
+  --map-overlay-bottom: 52px;
+}
+@media (max-width: 720px), (max-width: 900px) and (max-height: 520px) and (pointer: coarse) {
+  .online-history-canvas .leaflet-control-zoom.leaflet-bar a {
+    width: 44px;
+    height: 44px;
+    line-height: 44px;
+  }
+  .online-history-canvas .online-reset,
+  .online-popup-close {
+    width: 44px;
+    height: 44px;
+  }
+  .online-history-canvas .leaflet-control-attribution {
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+  .online-popup-actions button { min-height: 44px; }
 }
